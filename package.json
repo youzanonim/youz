@@ -1,0 +1,29 @@
+{
+  "name": "wa-bot-control-panel-backend",
+  "version": "1.0.0",
+  "description": "Backend API for WhatsApp Bot Control Panel with security features",
+  "main": "backend-api.js",
+  "scripts": {
+    "start": "node backend-api.js",
+    "dev": "nodemon backend-api.js"
+  },
+  "keywords": [
+    "whatsapp",
+    "bot",
+    "control-panel",
+    "api"
+  ],
+  "author": "Ayouzz",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "ws": "^8.14.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}

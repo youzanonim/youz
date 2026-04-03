@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Bot Control Panel</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0e14;
+            --bg-secondary: #12161e;
+            --bg-tertiary: #1a1f2b;
+            --accent-primary: #00ff88;
+            --accent-secondary: #00ccff;
+            --text-primary: #e6e6e6;
+            --text-secondary: #8a8a8a;
+            --danger: #ff4757;
+            --warning: #ffa502;
+            --success: #00ff88;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Anti-inspect protection */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9998;
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.03), rgba(0, 204, 255, 0.03));
+        }
+
+        /* Animated background grid */
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 136, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 136, 0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: gridMove 20s linear infinite;
+            z-index: 0;
+        }
+
+        @keyframes gridMove {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+
+        /* Login Container */
+        .login-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .login-box {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 3rem;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .login-header h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .login-header p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.875rem;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(0, 255, 136, 0.1);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border: none;
+            border-radius: 6px;
+            color: var(--bg-primary);
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 255, 136, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .error-message {
+            background: rgba(255, 71, 87, 0.1);
+            border: 1px solid var(--danger);
+            color: var(--danger);
+            padding: 0.75rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            margin-top: 1rem;
+            display: none;
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        /* Dashboard Container */
+        .dashboard {
+            display: none;
+            min-height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            padding: 2rem 1rem;
+            overflow-y: auto;
+            z-index: 100;
+        }
+
+        .sidebar-header {
+            padding: 0 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .sidebar-header h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.5rem;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .sidebar-header .user-info {
+            margin-top: 0.5rem;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .nav-menu {
+            list-style: none;
+        }
+
+        .nav-item {
+            margin-bottom: 0.5rem;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.875rem 1rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 6px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            background: var(--bg-tertiary);
+            color: var(--accent-primary);
+        }
+
+        .nav-link.active::before {
+            content: '▸';
+            margin-right: 0.5rem;
+            color: var(--accent-primary);
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 280px;
+            padding: 2rem;
+            min-height: 100vh;
+        }
+
+        .page-header {
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .page-header h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .page-header p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-primary);
+            box-shadow: 0 10px 30px rgba(0, 255, 136, 0.1);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 100px;
+            height: 100px;
+            background: radial-gradient(circle, var(--accent-primary), transparent);
+            opacity: 0.05;
+            border-radius: 50%;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent-primary);
+        }
+
+        .stat-change {
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+        }
+
+        .stat-change.positive {
+            color: var(--success);
+        }
+
+        .stat-change.negative {
+            color: var(--danger);
+        }
+
+        /* Bot Management */
+        .bot-grid {
+            display: grid;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .bot-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            transition: all 0.3s;
+        }
+
+        .bot-card:hover {
+            border-color: var(--accent-primary);
+        }
+
+        .bot-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .bot-info h3 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.25rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .bot-status {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .bot-status.online {
+            background: rgba(0, 255, 136, 0.1);
+            color: var(--success);
+        }
+
+        .bot-status.offline {
+            background: rgba(255, 71, 87, 0.1);
+            color: var(--danger);
+        }
+
+        .bot-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .btn-small {
+            padding: 0.5rem 1rem;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-small:hover {
+            border-color: var(--accent-primary);
+            background: rgba(0, 255, 136, 0.05);
+        }
+
+        .btn-small.danger:hover {
+            border-color: var(--danger);
+            background: rgba(255, 71, 87, 0.05);
+        }
+
+        /* QR Code Display */
+        .qr-container {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .qr-code {
+            width: 300px;
+            height: 300px;
+            background: white;
+            margin: 0 auto 1rem;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .pairing-code {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent-primary);
+            letter-spacing: 5px;
+            margin: 1rem 0;
+        }
+
+        /* Logs Display */
+        .logs-container {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            height: 500px;
+            overflow-y: auto;
+        }
+
+        .log-entry {
+            font-size: 0.85rem;
+            padding: 0.5rem;
+            border-bottom: 1px solid var(--border);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .log-timestamp {
+            color: var(--text-secondary);
+            margin-right: 1rem;
+        }
+
+        .log-level {
+            padding: 0.125rem 0.5rem;
+            border-radius: 3px;
+            font-size: 0.75rem;
+            margin-right: 0.5rem;
+        }
+
+        .log-level.info {
+            background: rgba(0, 204, 255, 0.1);
+            color: var(--accent-secondary);
+        }
+
+        .log-level.success {
+            background: rgba(0, 255, 136, 0.1);
+            color: var(--success);
+        }
+
+        .log-level.error {
+            background: rgba(255, 71, 87, 0.1);
+            color: var(--danger);
+        }
+
+        .log-level.warning {
+            background: rgba(255, 165, 2, 0.1);
+            color: var(--warning);
+        }
+
+        /* Command Tester */
+        .command-tester {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+
+        .command-input-group {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .command-input {
+            flex: 1;
+            padding: 0.875rem;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .command-output {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 1rem;
+            min-height: 200px;
+            font-size: 0.85rem;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* User Management */
+        .user-table {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: var(--bg-tertiary);
+        }
+
+        th {
+            padding: 1rem;
+            text-align: left;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+        }
+
+        td {
+            padding: 1rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .user-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            width: 90%;
+            max-width: 500px;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-header h2 {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .close-modal:hover {
+            color: var(--danger);
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .loading {
+            animation: pulse 2s infinite;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-tertiary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-primary);
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-secondary);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Security Warning */
+        .security-warning {
+            position: fixed;
+            bottom: 1rem;
+            right: 1rem;
+            background: var(--bg-secondary);
+            border: 1px solid var(--danger);
+            border-radius: 6px;
+            padding: 1rem;
+            max-width: 300px;
+            display: none;
+            z-index: 9999;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        .security-warning.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+
+    <!-- Login Page -->
+    <div class="login-container" id="loginContainer">
+        <div class="login-box">
+            <div class="login-header">
+                <h1>🤖 WA Bot Panel</h1>
+                <p>Secure Control Center</p>
+            </div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" placeholder="Enter your username" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" placeholder="Enter your password">
+                </div>
+                <button type="submit" class="btn">Access Panel</button>
+                <div class="error-message" id="errorMessage"></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div class="dashboard" id="dashboard">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2>WA Bot Panel</h2>
+                <div class="user-info">
+                    Logged in as: <span id="currentUser"></span>
+                </div>
+            </div>
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a class="nav-link active" data-page="overview">📊 Overview</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-page="bots">🤖 Bot Management</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-page="qr">📱 QR/Pairing Code</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-page="logs">📝 Real-time Logs</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-page="stats">📈 Statistics</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-page="tester">🧪 Command Tester</a>
+                </li>
+                <li class="nav-item" id="userManagementNav" style="display: none;">
+                    <a class="nav-link" data-page="users">👥 User Management</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" onclick="logout()">🚪 Logout</a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="main-content">
+            <!-- Overview Page -->
+            <div class="page-content" id="overview">
+                <div class="page-header">
+                    <h1>Dashboard Overview</h1>
+                    <p>Monitor your WhatsApp bot instances in real-time</p>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Active Bots</div>
+                        <div class="stat-value" id="activeBots">0</div>
+                        <div class="stat-change positive">↑ All systems operational</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Messages Today</div>
+                        <div class="stat-value" id="messagesToday">0</div>
+                        <div class="stat-change positive">↑ 12% from yesterday</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Commands Processed</div>
+                        <div class="stat-value" id="commandsProcessed">0</div>
+                        <div class="stat-change positive">↑ 8% increase</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Uptime</div>
+                        <div class="stat-value" id="uptime">99.9%</div>
+                        <div class="stat-change positive">🟢 Online</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bot Management Page -->
+            <div class="page-content" id="bots" style="display: none;">
+                <div class="page-header">
+                    <h1>Bot Management</h1>
+                    <p>Control and monitor your bot instances</p>
+                </div>
+
+                <div class="bot-grid" id="botList">
+                    <!-- Bot cards will be dynamically added here -->
+                </div>
+
+                <button class="btn" onclick="addNewBot()">+ Add New Bot</button>
+            </div>
+
+            <!-- QR/Pairing Code Page -->
+            <div class="page-content" id="qr" style="display: none;">
+                <div class="page-header">
+                    <h1>QR Code & Pairing</h1>
+                    <p>Connect your WhatsApp account</p>
+                </div>
+
+                <div class="qr-container">
+                    <div class="qr-code" id="qrCodeDisplay">
+                        <p style="color: #666;">QR Code will appear here</p>
+                    </div>
+                    <h3>OR</h3>
+                    <p style="color: var(--text-secondary); margin: 1rem 0;">Use Pairing Code:</p>
+                    <div class="pairing-code" id="pairingCode">XXXX-XXXX</div>
+                    <button class="btn-small" onclick="generatePairingCode()">Generate New Code</button>
+                </div>
+            </div>
+
+            <!-- Logs Page -->
+            <div class="page-content" id="logs" style="display: none;">
+                <div class="page-header">
+                    <h1>Real-time Logs</h1>
+                    <p>Monitor bot activity and errors</p>
+                </div>
+
+                <div class="logs-container" id="logsDisplay">
+                    <!-- Logs will be dynamically added here -->
+                </div>
+            </div>
+
+            <!-- Statistics Page -->
+            <div class="page-content" id="stats" style="display: none;">
+                <div class="page-header">
+                    <h1>Message Statistics</h1>
+                    <p>Detailed analytics and insights</p>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Total Messages</div>
+                        <div class="stat-value" id="totalMessages">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Group Messages</div>
+                        <div class="stat-value" id="groupMessages">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Private Messages</div>
+                        <div class="stat-value" id="privateMessages">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Avg Response Time</div>
+                        <div class="stat-value" id="avgResponseTime">0.5s</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Command Tester Page -->
+            <div class="page-content" id="tester" style="display: none;">
+                <div class="page-header">
+                    <h1>Command Tester</h1>
+                    <p>Test bot commands in real-time</p>
+                </div>
+
+                <div class="command-tester">
+                    <div class="command-input-group">
+                        <input type="text" class="command-input" id="testCommand" placeholder="Enter command (e.g., .help, .sticker, .play)">
+                        <button class="btn-small" onclick="testCommand()">Execute</button>
+                    </div>
+                    <div class="command-output" id="commandOutput">
+                        <p style="color: var(--text-secondary);">Command output will appear here...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- User Management Page (Admin Only) -->
+            <div class="page-content" id="users" style="display: none;">
+                <div class="page-header">
+                    <h1>User Management</h1>
+                    <p>Manage panel access</p>
+                </div>
+
+                <button class="btn" onclick="openAddUserModal()" style="margin-bottom: 1rem;">+ Create New User</button>
+
+                <div class="user-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Username</th>
+                                <th>Role</th>
+                                <th>Created</th>
+                                <th>Last Login</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="userList">
+                            <!-- Users will be dynamically added here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add User Modal -->
+    <div class="modal" id="addUserModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Create New User</h2>
+                <button class="close-modal" onclick="closeModal('addUserModal')">&times;</button>
+            </div>
+            <form id="addUserForm">
+                <div class="form-group">
+                    <label for="newUsername">Username</label>
+                    <input type="text" id="newUsername" placeholder="Enter username">
+                </div>
+                <div class="form-group">
+                    <label for="newPassword">Password</label>
+                    <input type="password" id="newPassword" placeholder="Enter password">
+                </div>
+                <div class="form-group">
+                    <label for="userRole">Role</label>
+                    <select id="userRole" style="width: 100%; padding: 0.875rem; background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: 6px; color: var(--text-primary);">
+                        <option value="user">User</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn">Create User</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Security Warning -->
+    <div class="security-warning" id="securityWarning">
+        <strong style="color: var(--danger);">⚠️ Security Alert</strong>
+        <p style="margin-top: 0.5rem; font-size: 0.85rem;">Unauthorized access attempt detected</p>
+    </div>
+
+    <script>
+        // Anti-debugging & Anti-inspection
+        (function() {
+            'use strict';
+            
+            // Disable right-click
+            document.addEventListener('contextmenu', e => e.preventDefault());
+            
+            // Disable F12, Ctrl+Shift+I, Ctrl+U
+            document.addEventListener('keydown', e => {
+                if (e.key === 'F12' || 
+                    (e.ctrlKey && e.shiftKey && e.key === 'I') ||
+                    (e.ctrlKey && e.shiftKey && e.key === 'J') ||
+                    (e.ctrlKey && e.key === 'U')) {
+                    e.preventDefault();
+                    showSecurityWarning();
+                }
+            });
+
+            // Detect DevTools
+            const devtoolsDetector = setInterval(() => {
+                const threshold = 160;
+                if (window.outerWidth - window.innerWidth > threshold || 
+                    window.outerHeight - window.innerHeight > threshold) {
+                    showSecurityWarning();
+                    // Optional: redirect or block access
+                }
+            }, 1000);
+
+            // Disable text selection on sensitive elements
+            document.addEventListener('selectstart', e => {
+                if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+                    e.preventDefault();
+                }
+            });
+        })();
+
+        // Security Warning Display
+        function showSecurityWarning() {
+            const warning = document.getElementById('securityWarning');
+            warning.classList.add('show');
+            setTimeout(() => warning.classList.remove('show'), 3000);
+            logSecurityEvent('Unauthorized access attempt');
+        }
+
+        // IP Tracking & Rate Limiting
+        const securityLog = {
+            attempts: 0,
+            lastAttempt: null,
+            blockedIPs: new Set()
+        };
+
+        function logSecurityEvent(event) {
+            const timestamp = new Date().toISOString();
+            console.log(`[SECURITY] ${timestamp}: ${event}`);
+            
+            // In production, send to backend
+            // fetch('/api/security-log', { method: 'POST', body: JSON.stringify({event, timestamp}) });
+        }
+
+        // User Database (In production, this should be server-side)
+        const users = {
+            'ayouzz': {
+                password: 'ayouzz',
+                role: 'admin',
+                created: '2026-04-04',
+                lastLogin: null
+            }
+        };
+
+        // Session Management
+        let currentSession = null;
+
+        // Login Handler
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const errorMsg = document.getElementById('errorMessage');
+
+            // Rate limiting
+            if (securityLog.attempts >= 5) {
+                errorMsg.textContent = '⚠️ Too many failed attempts. Please try again later.';
+                errorMsg.style.display = 'block';
+                logSecurityEvent('Rate limit exceeded');
+                return;
+            }
+
+            // Validate credentials
+            if (users[username] && users[username].password === password) {
+                // Successful login
+                currentSession = {
+                    username: username,
+                    role: users[username].role,
+                    loginTime: new Date()
+                };
+                
+                users[username].lastLogin = new Date().toISOString();
+                sessionStorage.setItem('session', JSON.stringify(currentSession));
+                
+                // Show dashboard
+                document.getElementById('loginContainer').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'block';
+                document.getElementById('currentUser').textContent = username;
+                
+                // Show admin features if admin
+                if (users[username].role === 'admin') {
+                    document.getElementById('userManagementNav').style.display = 'block';
+                }
+                
+                // Initialize dashboard
+                initializeDashboard();
+                logSecurityEvent(`Successful login: ${username}`);
+                securityLog.attempts = 0;
+            } else {
+                // Failed login
+                securityLog.attempts++;
+                securityLog.lastAttempt = new Date();
+                errorMsg.textContent = '❌ Invalid username or password';
+                errorMsg.style.display = 'block';
+                logSecurityEvent(`Failed login attempt: ${username}`);
+            }
+        });
+
+        // Logout
+        function logout() {
+            sessionStorage.removeItem('session');
+            currentSession = null;
+            document.getElementById('loginContainer').style.display = 'flex';
+            document.getElementById('dashboard').style.display = 'none';
+            logSecurityEvent('User logged out');
+        }
+
+        // Auto-logout on idle
+        let idleTimeout;
+        function resetIdleTimer() {
+            clearTimeout(idleTimeout);
+            idleTimeout = setTimeout(logout, 15 * 60 * 1000); // 15 minutes
+        }
+        document.addEventListener('mousemove', resetIdleTimer);
+        document.addEventListener('keypress', resetIdleTimer);
+
+        // Page Navigation
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', function() {
+                if (!this.hasAttribute('onclick')) {
+                    const page = this.getAttribute('data-page');
+                    showPage(page);
+                    
+                    // Update active state
+                    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+                    this.classList.add('active');
+                }
+            });
+        });
+
+        function showPage(pageId) {
+            document.querySelectorAll('.page-content').forEach(page => {
+                page.style.display = 'none';
+            });
+            document.getElementById(pageId).style.display = 'block';
+        }
+
+        // Initialize Dashboard
+        function initializeDashboard() {
+            updateStats();
+            loadBots();
+            loadUsers();
+            startLogStream();
+            setInterval(updateStats, 5000); // Update stats every 5 seconds
+        }
+
+        // Update Statistics
+        function updateStats() {
+            // Simulate real-time data (in production, fetch from backend)
+            document.getElementById('activeBots').textContent = Math.floor(Math.random() * 3) + 1;
+            document.getElementById('messagesToday').textContent = Math.floor(Math.random() * 1000) + 500;
+            document.getElementById('commandsProcessed').textContent = Math.floor(Math.random() * 500) + 200;
+            
+            document.getElementById('totalMessages').textContent = Math.floor(Math.random() * 5000) + 2000;
+            document.getElementById('groupMessages').textContent = Math.floor(Math.random() * 3000) + 1000;
+            document.getElementById('privateMessages').textContent = Math.floor(Math.random() * 2000) + 1000;
+        }
+
+        // Load Bots
+        function loadBots() {
+            const botList = document.getElementById('botList');
+            const bots = [
+                { name: 'Obsidian Bot', status: 'online', phone: '+62xxx', messages: 1234 },
+                { name: 'Backup Bot', status: 'offline', phone: '+62yyy', messages: 0 }
+            ];
+
+            botList.innerHTML = bots.map(bot => `
+                <div class="bot-card">
+                    <div class="bot-header">
+                        <div class="bot-info">
+                            <h3>${bot.name}</h3>
+                            <p style="color: var(--text-secondary); font-size: 0.85rem;">${bot.phone}</p>
+                        </div>
+                        <span class="bot-status ${bot.status}">${bot.status}</span>
+                    </div>
+                    <p style="color: var(--text-secondary); font-size: 0.85rem; margin: 0.5rem 0;">Messages: ${bot.messages}</p>
+                    <div class="bot-actions">
+                        <button class="btn-small" onclick="startBot('${bot.name}')">▶ Start</button>
+                        <button class="btn-small" onclick="stopBot('${bot.name}')">⏸ Stop</button>
+                        <button class="btn-small" onclick="restartBot('${bot.name}')">🔄 Restart</button>
+                        <button class="btn-small danger" onclick="deleteBot('${bot.name}')">🗑 Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Bot Control Functions
+        function startBot(name) {
+            addLog('info', `Starting ${name}...`);
+            // In production: fetch('/api/bot/start', { method: 'POST', body: JSON.stringify({name}) });
+        }
+
+        function stopBot(name) {
+            addLog('warning', `Stopping ${name}...`);
+            // In production: fetch('/api/bot/stop', { method: 'POST', body: JSON.stringify({name}) });
+        }
+
+        function restartBot(name) {
+            addLog('info', `Restarting ${name}...`);
+            // In production: fetch('/api/bot/restart', { method: 'POST', body: JSON.stringify({name}) });
+        }
+
+        function deleteBot(name) {
+            if (confirm(`Are you sure you want to delete ${name}?`)) {
+                addLog('error', `Deleted ${name}`);
+                loadBots();
+            }
+        }
+
+        function addNewBot() {
+            const botName = prompt('Enter bot name:');
+            if (botName) {
+                addLog('success', `Created new bot: ${botName}`);
+                loadBots();
+            }
+        }
+
+        // Logs
+        function startLogStream() {
+            // Simulate real-time logs
+            setInterval(() => {
+                const logTypes = ['info', 'success', 'error', 'warning'];
+                const messages = [
+                    'Connection established',
+                    'Message received from +62xxx',
+                    'Command processed: .help',
+                    'Session saved successfully',
+                    'QR code generated',
+                    'Pairing code sent'
+                ];
+                
+                const randomType = logTypes[Math.floor(Math.random() * logTypes.length)];
+                const randomMsg = messages[Math.floor(Math.random() * messages.length)];
+                
+                addLog(randomType, randomMsg);
+            }, 3000);
+        }
+
+        function addLog(level, message) {
+            const logsDisplay = document.getElementById('logsDisplay');
+            const timestamp = new Date().toLocaleTimeString();
+            
+            const logEntry = document.createElement('div');
+            logEntry.className = 'log-entry';
+            logEntry.innerHTML = `
+                <span class="log-timestamp">${timestamp}</span>
+                <span class="log-level ${level}">${level.toUpperCase()}</span>
+                <span>${message}</span>
+            `;
+            
+            logsDisplay.insertBefore(logEntry, logsDisplay.firstChild);
+            
+            // Keep only last 50 logs
+            while (logsDisplay.children.length > 50) {
+                logsDisplay.removeChild(logsDisplay.lastChild);
+            }
+        }
+
+        // QR/Pairing Code
+        function generatePairingCode() {
+            const code = Math.random().toString(36).substring(2, 6).toUpperCase() + '-' + 
+                         Math.random().toString(36).substring(2, 6).toUpperCase();
+            document.getElementById('pairingCode').textContent = code;
+            addLog('success', `New pairing code generated: ${code}`);
+            
+            // In production: fetch('/api/pairing/generate');
+        }
+
+        // Command Tester
+        function testCommand() {
+            const command = document.getElementById('testCommand').value;
+            const output = document.getElementById('commandOutput');
+            
+            if (!command) {
+                output.innerHTML = '<p style="color: var(--danger);">Please enter a command</p>';
+                return;
+            }
+            
+            output.innerHTML = `
+                <p style="color: var(--accent-secondary);">Executing: ${command}</p>
+                <p style="color: var(--text-secondary); margin-top: 1rem;">Response:</p>
+                <p style="color: var(--success); margin-top: 0.5rem;">✓ Command executed successfully</p>
+                <p style="margin-top: 1rem;">Output: [Command response would appear here]</p>
+            `;
+            
+            addLog('info', `Tested command: ${command}`);
+            
+            // In production: fetch('/api/command/test', { method: 'POST', body: JSON.stringify({command}) });
+        }
+
+        // User Management
+        function loadUsers() {
+            if (!currentSession || currentSession.role !== 'admin') return;
+            
+            const userList = document.getElementById('userList');
+            userList.innerHTML = Object.keys(users).map(username => `
+                <tr>
+                    <td>${username}</td>
+                    <td>${users[username].role}</td>
+                    <td>${users[username].created}</td>
+                    <td>${users[username].lastLogin || 'Never'}</td>
+                    <td>
+                        <div class="user-actions">
+                            <button class="btn-small" onclick="editUser('${username}')">Edit</button>
+                            <button class="btn-small danger" onclick="deleteUser('${username}')">Delete</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openAddUserModal() {
+            document.getElementById('addUserModal').style.display = 'flex';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        document.getElementById('addUserForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('newUsername').value;
+            const password = document.getElementById('newPassword').value;
+            const role = document.getElementById('userRole').value;
+            
+            if (users[username]) {
+                alert('Username already exists!');
+                return;
+            }
+            
+            users[username] = {
+                password: password,
+                role: role,
+                created: new Date().toISOString().split('T')[0],
+                lastLogin: null
+            };
+            
+            loadUsers();
+            closeModal('addUserModal');
+            addLog('success', `New user created: ${username}`);
+            
+            // Clear form
+            document.getElementById('addUserForm').reset();
+        });
+
+        function editUser(username) {
+            const newPassword = prompt(`Enter new password for ${username}:`);
+            if (newPassword) {
+                users[username].password = newPassword;
+                addLog('info', `Password updated for user: ${username}`);
+            }
+        }
+
+        function deleteUser(username) {
+            if (username === 'ayouzz') {
+                alert('Cannot delete admin account!');
+                return;
+            }
+            
+            if (confirm(`Delete user ${username}?`)) {
+                delete users[username];
+                loadUsers();
+                addLog('warning', `User deleted: ${username}`);
+            }
+        }
+
+        // Check for existing session on load
+        window.addEventListener('load', () => {
+            const session = sessionStorage.getItem('session');
+            if (session) {
+                currentSession = JSON.parse(session);
+                document.getElementById('loginContainer').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'block';
+                document.getElementById('currentUser').textContent = currentSession.username;
+                
+                if (currentSession.role === 'admin') {
+                    document.getElementById('userManagementNav').style.display = 'block';
+                }
+                
+                initializeDashboard();
+            }
+        });
+
+        // Prevent copy-paste of source code
+        document.addEventListener('copy', e => {
+            e.preventDefault();
+            showSecurityWarning();
+        });
+
+        // Watermark in console
+        console.log('%c⚠️ PROTECTED SYSTEM', 'color: #ff4757; font-size: 20px; font-weight: bold;');
+        console.log('%cUnauthorized access is prohibited', 'color: #ffa502; font-size: 14px;');
+        console.log('%cAll activities are logged', 'color: #00ff88; font-size: 12px;');
+    </script>
+</body>
+</html>
